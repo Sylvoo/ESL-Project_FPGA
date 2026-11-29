@@ -45,6 +45,13 @@ CSV_PATHS = {
 
 METRICS_REPORT_PATH = REPORTS_DIR / "metryki.md"
 
+PLOT_PATHS = {
+    "relu": PLOTS_DIR / "relu_comparison.png",
+    "sigmoid": PLOTS_DIR / "sigmoid_comparison.png",
+    "tanh": PLOTS_DIR / "tanh_comparison.png",
+}
+METRICS_COMPARISON_PLOT_PATH = PLOTS_DIR / "metrics_comparison.png"
+
 DOCS_KAROL_PATH = DOCS_DIR / "dla_karola.md"
 DOCS_KINGA_PATH = DOCS_DIR / "dla_kingi.md"
 
