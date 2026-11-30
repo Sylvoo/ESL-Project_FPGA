@@ -1,3 +1,5 @@
+*.vvp
+*.vcd
 # Środowisko wirtualne
 .venv/
 venv/
