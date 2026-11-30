@@ -256,7 +256,7 @@ def _rel_to_project(path: Path) -> str:
 def generate_analysis(
     names: Iterable[str] | None = None,
 ) -> dict[str, Metrics]:
-    """Policz metryki, zapisz wykresy i raport ``metryki.md``.
+    """Policz metryki, zapisz wykresy, raport ``metryki.md`` oraz notatki docs/.
 
     Zwraca mapę nazwa → ``Metrics``.
     """
@@ -271,6 +271,11 @@ def generate_analysis(
 
     plot_metrics_comparison(metrics_only, METRICS_COMPARISON_PLOT_PATH)
     write_metrics_report(data, METRICS_REPORT_PATH)
+
+    # Import lokalny: unika cykli handoff → analysis przy starcie modułu
+    from model.handoff import generate_handoff_docs
+
+    generate_handoff_docs(data=data)
     return metrics_only
 
 
@@ -287,6 +292,9 @@ def main() -> None:
         f"LUT size per function: {LUT_ENTRIES} entries, "
         f"{LUT_BYTES} bytes, {LUT_BITS} bits"
     )
+    from model.config import DOCS_KAROL_PATH, DOCS_KINGA_PATH
+
+    print(f"docs: {DOCS_KAROL_PATH}, {DOCS_KINGA_PATH}")
 
 
 if __name__ == "__main__":

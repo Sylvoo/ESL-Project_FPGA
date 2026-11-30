@@ -125,6 +125,7 @@ def write_csv(rows: list[dict[str, object]], path: Path) -> None:
 def generate_all(names: Iterable[str] | None = None) -> dict[str, np.ndarray]:
     """Wygeneruj HEX i CSV dla wybranych (domyślnie wszystkich) funkcji.
 
+    Odświeża też notatki ``docs/dla_karola.md`` i ``docs/dla_kingi.md``.
     Zwraca mapę nazwa → tablica 256 kodów int8.
     """
     LUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -135,6 +136,10 @@ def generate_all(names: Iterable[str] | None = None) -> dict[str, np.ndarray]:
         write_hex(codes, HEX_PATHS[name])
         write_csv(build_csv_rows(name), CSV_PATHS[name])
         result[name] = codes
+    # Import lokalny: unika cykli przy ładowaniu analysis → lut_generator
+    from model.handoff import generate_handoff_docs
+
+    generate_handoff_docs(names=selected)
     return result
 
 
@@ -142,6 +147,9 @@ def main() -> None:
     generated = generate_all()
     for name, codes in generated.items():
         print(f"{name}: {HEX_PATHS[name]} ({len(codes)} entries), {CSV_PATHS[name]}")
+    from model.config import DOCS_KAROL_PATH, DOCS_KINGA_PATH
+
+    print(f"docs: {DOCS_KAROL_PATH}, {DOCS_KINGA_PATH}")
 
 
 if __name__ == "__main__":
