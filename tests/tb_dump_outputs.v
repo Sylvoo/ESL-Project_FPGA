@@ -3,9 +3,15 @@
 //
 // Format pliku: jedna linia na przypadek: "<func_sel> <q_in> <q_out>" (liczby dziesietne, ze znakiem)
 // Sciezka pliku: +out=<sciezka> (domyslnie sim_outputs.txt)
+// Przyklad: iverilog -g2005 -DDUT=activation_unit_v1 ...
 // Uruchamiac z korzenia repozytorium (domyslne sciezki HEX sa wzgledne).
 
 `timescale 1ns/1ps
+
+// Testowany modul wybiera sie przez -DDUT=<nazwa>; domyslnie wariant 0.
+`ifndef DUT
+`define DUT activation_unit
+`endif
 
 module tb_dump_outputs;
     reg clk;
@@ -19,7 +25,7 @@ module tb_dump_outputs;
     integer qi;
     reg [2047:0] out_path;
 
-    activation_unit dut (
+    `DUT dut (
         .clk(clk),
         .rst_n(rst_n),
         .q_in(q_in),
