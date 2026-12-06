@@ -17,9 +17,9 @@ Warianty:
  
 | Wariant | Moduł top | Idea |
 |---|---|---|
-| 0 | `activation_unit` | pełne tablice 256 × 8 bitów dla sigmoid i tanh, ReLU jako logika `max(q, 0)` |
-| 1 | `activation_unit_v1` | symetria funkcji i wspólna tablica 128 × 7 bitów dla sigmoid i tanh |
-| 2 | `activation_unit_v2` | mniejsze tablice (33 węzły co 8 punktów) i interpolacja liniowa |
+| 0 | [`activation_unit`](../hardware/activation_unit.v) | pełne tablice 256 × 8 bitów dla sigmoid i tanh, ReLU jako logika `max(q, 0)` |
+| 1 | [`activation_unit_v1`](../hardware/activation_unit_v1.v) | symetria funkcji i wspólna tablica 128 × 7 bitów dla sigmoid i tanh |
+| 2 | [`activation_unit_v2`](../hardware/activation_unit_v2.v) | mniejsze tablice (33 węzły co 8 punktów) i interpolacja liniowa |
 
 ## 2. Kontrakt kwantyzacji i metoda weryfikacji
 
@@ -36,9 +36,9 @@ Warianty 1 i 2 są aproksymacjami, więc dla nich wynik sprzętu jest porównywa
  
 Weryfikacja ma trzy ogniwa:
  
-1. `tests/test_reference_consistency.py` (pytest): `*_int8(q)` ↔ HEX ↔ CSV.
-2. Testbenche (Icarus Verilog): `tests/tb_activation_unit.v` (wariant 0, sprzęt ↔ pliki HEX), `tests/tb_activation_unit_v1.v` i `tests/tb_activation_unit_v2.v` (warianty 1 i 2, błąd względem wariantu 0).
-3. `tests/test_hardware_vs_model.py` z testbenchem `tests/tb_dump_outputs.v` (pytest sterujący Icarusem). Testbench zapisuje wyjścia modułu dla wszystkich kodów i wszystkich wartości `func_sel` do pliku tekstowego, a pytest porównuje je z modelem. Wariant 0: równość z `*_int8`, HEX i CSV. Warianty 1 i 2: błąd maksymalny i średni względem `*_int8` w limitach (sekcja 3). ReLU i `func_sel = 2'b11` muszą być dokładne w każdym wariancie. Wyjście nieokreślone (`x/z`) jest zgłaszane jako błąd, a przy rozbieżności test podaje wariant, funkcję, kod `q`, adres i wartości.
+1. [`test_reference_consistency.py`](../tests/test_reference_consistency.py) (pytest): `*_int8(q)` ↔ HEX ↔ CSV.
+2. Testbenche (Icarus Verilog): [`tb_activation_unit.v`](../tests/tb_activation_unit.v) (wariant 0, sprzęt ↔ pliki HEX), [tb_activation_unit_v1.v](../tests/tb_activation_unit_v1.v) i [tb_activation_unit_v2.v](../tests/tb_activation_unit_v2.v) (warianty 1 i 2, błąd względem wariantu 0).
+3. [`test_hardware_vs_model.py`](../tests/test_hardware_vs_model.py) z testbenchem [`tb_dump_outputs.v`](../tests/tb_dump_outputs.v) (pytest sterujący Icarusem). Testbench zapisuje wyjścia modułu dla wszystkich kodów i wszystkich wartości `func_sel` do pliku tekstowego, a pytest porównuje je z modelem. Wariant 0: równość z `*_int8`, HEX i CSV. Warianty 1 i 2: błąd maksymalny i średni względem `*_int8` w limitach (sekcja 3). ReLU i `func_sel = 2'b11` muszą być dokładne w każdym wariancie. Wyjście nieokreślone (`x/z`) jest zgłaszane jako błąd, a przy rozbieżności test podaje wariant, funkcję, kod `q`, adres i wartości.
 
 ## 3. Wyniki weryfikacji
 
@@ -49,8 +49,8 @@ Zakres: wszystkie 256 kodów `q ∈ [−128, 127]` dla każdej z trzech funkcji 
 | Spójność model ↔ HEX ↔ CSV (pytest) | 10 testów, wszystkie zaliczone |
 | Testbench dla wariantu 0 | `SUKCES`: 768 z 768 przypadków, 17 z 17 wartości kontrolnych, resety zgodne, `func_sel = 2'b11` daje 0 |
 | Testbench wariantów 1 i 2 | `SUKCES` w obu |
-| Bezpośredni test sprzęt ↔ model (`test_hardware_vs_model.py`) | 15 zaliczonych, 6 pominiętych (pominięte to testy równości bitowej z HEX i CSV, które dotyczą tylko wariantu 0) |
-| Pełny zestaw `pytest tests/` | 98 zaliczonych, 6 pominiętych (pominięte to testy równości bitowej, które dotyczą tylko wariantu 0) |
+| Bezpośredni test sprzęt ↔ model ([`test_hardware_vs_model.py`](../tests/test_hardware_vs_model.py)) | 15 zaliczonych, 6 pominiętych (pominięte to testy równości bitowej z HEX i CSV, które dotyczą tylko wariantu 0) |
+| Pełny zestaw `pytest` [`tests/`](../tests/) | 98 zaliczonych, 6 pominiętych (pominięte to testy równości bitowej, które dotyczą tylko wariantu 0) |
  
 Uwaga: testbench dla wariantu 0 porównuje sprzęt z plikami HEX, a zgodność HEX z modelem Python wykazuje test pytest. Test bezpośredni porównuje wyjście sprzętu z modelem `*_int8` wprost.
  
