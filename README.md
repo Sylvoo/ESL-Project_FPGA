@@ -2,7 +2,9 @@
 
 Autorzy: **Sylwester Ślusarczyk**, **Karol Szlachta**, **Kinga Olszewska**.
 
-Projekt z przedmiotu Electronic System Level. Celem jest jeden blok cyfrowy trzech funkcji aktywacji w `signed int8` oraz porównanie dokładności z kosztem w zasobach FPGA. Zakres obejmuje model referencyjny, opis sprzętu w Verilogu-2005, symulację i syntezę. Układ nie jest uruchamiany na fizycznej płytce. Softmax jest poza zakresem.
+Projekt z przedmiotu Electronic System Level. Celem jest jeden blok cyfrowy trzech funkcji aktywacji w `signed int8` oraz porównanie dokładności z kosztem w zasobach FPGA. 
+Zakres obejmuje model referencyjny, opis sprzętu w Verilogu-2005, symulację i syntezę. 
+Układ nie jest uruchamiany na fizycznej płytce.
 
 Skrypty Pythona przygotowują wzorzec int8 i tablice wyników. Moduły w `hardware/` te funkcje odczytują albo liczą ReLU kombinacyjnie. Raport z Vivado mówi, ile blok zajmuje w układzie.
 
@@ -52,14 +54,12 @@ python -m pytest
 
 `pytest` sprawdza kwantyzację, model int8 i zgodność tablic z tym modelem. Gdy Icarus jest w `PATH`, porównuje też wyjście symulacji z modelem. Bez Icarusa testy sprzętowe są pomijane.
 
-Odświeżenie tablic, wykresów i metryk (nadpisuje `docs/dla_karola.md` i `docs/dla_kingi.md`):
-
 ```powershell
 python -m model.lut_generator
 python -m model.analysis
 ```
 
-Symulacja wariantów. Każda kończy się linią `SUKCES`:
+Symulacja wariantów:
 
 ```powershell
 iverilog -Wall -g2005 -o sim_v0.vvp hardware/relu_int8.v hardware/sigmoid_lut.v hardware/tanh_lut.v hardware/activation_unit.v tests/tb_activation_unit.v
@@ -72,7 +72,7 @@ iverilog -Wall -g2005 -o sim_v2.vvp hardware/relu_int8.v hardware/activation_uni
 vvp sim_v2.vvp
 ```
 
-Pliki `*.vvp` powstają lokalnie i nie wchodzą do gita. Gotowe raporty Vivado są w `results/reports/`.
+Pliki `*.vvp` powstają lokalnie. Gotowe raporty Vivado są w `results/reports/`.
 
 ## Podział pracy
 
