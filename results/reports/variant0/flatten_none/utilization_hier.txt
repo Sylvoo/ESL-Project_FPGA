@@ -1,0 +1,32 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.2 (win64) Build 6713330 Sat Nov 07 01:26:36 MST 2026
+| Date         : Tue Dec  1 12:59:18 2026
+| Host         : LAPTOP-DGIHT59D running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -hierarchical_min_primitive_count 0 -file C:/Users/Kinga1606/Downloads/esl_activation_unit/utilization_hier.txt
+| Design       : activation_unit
+| Device       : xc7a200tfbg676-2
+| Speed File   : -2
+| Design State : Synthesized
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++---------------------+-------------+------------+------------+---------+------+-----+--------+--------+------------+
+|       Instance      |    Module   | Total LUTs | Logic LUTs | LUTRAMs | SRLs | FFs | RAMB36 | RAMB18 | DSP Blocks |
++---------------------+-------------+------------+------------+---------+------+-----+--------+--------+------------+
+| activation_unit     |       (top) |         57 |         57 |       0 |    0 |   8 |      0 |      0 |          0 |
+|   (activation_unit) |       (top) |          9 |          9 |       0 |    0 |   8 |      0 |      0 |          0 |
+|   u_relu            |   relu_int8 |          4 |          4 |       0 |    0 |   0 |      0 |      0 |          0 |
+|   u_sigmoid         | sigmoid_lut |         24 |         24 |       0 |    0 |   0 |      0 |      0 |          0 |
+|   u_tanh            |    tanh_lut |         20 |         20 |       0 |    0 |   0 |      0 |      0 |          0 |
++---------------------+-------------+------------+------------+---------+------+-----+--------+--------+------------+
+
+
