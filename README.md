@@ -1,110 +1,81 @@
-# ESL-Project_FPGA
+# ESL — funkcje aktywacji int8 (ReLU, sigmoid, tanh)
 
-Kwantyzowane funkcje aktywacji (ReLU, sigmoid, tanh) w int8.
+Autorzy: **Sylwester Ślusarczyk**, **Karol Szlachta**, **Kinga Olszewska**.
 
-W repozytorium są dwie części, których można użyć od razu po sklonowaniu. Tablice HEX są już w `results/lut/`.
+Projekt z przedmiotu Electronic System Level. Celem jest jeden blok cyfrowy trzech funkcji aktywacji w `signed int8` oraz porównanie dokładności z kosztem w zasobach FPGA. Zakres obejmuje model referencyjny, opis sprzętu w Verilogu-2005, symulację i syntezę. Układ nie jest uruchamiany na fizycznej płytce. Softmax jest poza zakresem.
 
-1. **Model w Pythonie** — wzorzec int8, tablice LUT (HEX i CSV), metryki błędu oraz notatki dla zespołu.
-2. **Blok sprzętowy w Verilogu** — moduł `activation_unit`. ReLU jest logiką kombinacyjną. Sigmoid i tanh czytają gotowe tablice HEX. Symulacja idzie przez Icarus Verilog. Porty pod Vivado są opisane w `hardware/README.md`.
+Skrypty Pythona przygotowują wzorzec int8 i tablice wyników. Moduły w `hardware/` te funkcje odczytują albo liczą ReLU kombinacyjnie. Raport z Vivado mówi, ile blok zajmuje w układzie.
 
-## Parametry kwantyzacji
+## Co jest w repozytorium
 
-Wejście wspólne: skala `1/16`, zero point `0` (zakres rzeczywisty ok. −8 … 7,9375).
+| Katalog | Zawartość |
+|---------|-----------|
+| `model/` | kwantyzacja, funkcje float i int8, generator LUT, metryki |
+| `hardware/` | trzy warianty bloku `activation_unit` |
+| `tests/` | pytest oraz testbenche Icarus Verilog |
+| `results/` | HEX, CSV, wykresy, metryki, raporty syntezy |
+| `docs/` | raport weryfikacji i syntezy oraz notatki do modelu |
 
-| Funkcja | Skala wyjścia | Zero point | Realizacja w sprzęcie |
-|---------|---------------|------------|------------------------|
-| ReLU    | `1/16`        | `0`        | `max(q, 0)` po bicie znaku |
-| Sigmoid | `1/256`       | `−128`     | LUT `results/lut/sigmoid_lut.hex` |
-| Tanh    | `1/128`       | `0`        | LUT `results/lut/tanh_lut.hex` |
+Warianty mają ten sam interfejs i latencję jednego cyklu zegara.
 
-Adres w tablicy to `q + 128` (linia 0 to `q = -128`). Dla każdego kodu `q` od −128 do 127 wynik sprzętu ma być bitowo równy modelowi `*_int8(q)` i bajtowi z HEX.
+| Wariant | Moduł | Idea |
+|---------|-------|------|
+| 0 | `activation_unit` | pełne tablice 256×8 dla sigmoid i tanh; wynik bitowo równy modelowi int8 i plikowi HEX |
+| 1 | `activation_unit_v1` | symetria i wspólna tablica 128×7; błąd do 1 LSB |
+| 2 | `activation_unit_v2` | 33 węzły i interpolacja liniowa; tanh do 3 LSB, najmniejsza tablica |
 
-`activation_unit` jest synchroniczny: `q_out` pojawia się po 1 cyklu zegara. Wybór funkcji (`func_sel`):
+Liczby błędu i zasobów (Artix-7, etap syntezy): [docs/report.md](docs/report.md). Porty i szczegóły architektury: [hardware/README.md](hardware/README.md).
 
-| `func_sel` | Funkcja |
-|------------|---------|
-| `00`       | ReLU    |
-| `01`       | Sigmoid |
-| `10`       | Tanh    |
-| `11`       | wyjście wymuszone na `0` |
+## Kontrakt danych
 
-## Struktura
+Wejście wspólne: skala `1/16`, zero point `0` (około −8 … 7,9375). Adres w tablicy to `q + 128`. Wyjście `q_out` pojawia się po jednym zboczu `clk`. Reset `rst_n` jest synchroniczny i aktywny stanem niskim.
 
-```
-model/          # konfiguracja, kwantyzacja, funkcje float/int8, generator LUT, analiza
-hardware/       # Verilog: activation_unit, relu_int8, sigmoid_lut, tanh_lut
-hw/             # krótka notatka o wariancie bazowym
-tests/          # pytest (test_*.py) oraz testbenche Icarus Verilog (tb_*.v)
-results/        # HEX, CSV, wykresy, raport metryk
-docs/           # dla_karola.md (sprzęt), dla_kingi.md (weryfikacja i metryki)
-```
+| Funkcja | `func_sel` | Skala wyjścia | Zero point | Wariant 0 |
+|---------|------------|---------------|------------|-----------|
+| ReLU | `00` | `1/16` | `0` | `max(q, 0)` |
+| Sigmoid | `01` | `1/256` | `−128` | `results/lut/sigmoid_lut.hex` |
+| Tanh | `10` | `1/128` | `0` | `results/lut/tanh_lut.hex` |
+| — | `11` | — | — | wyjście wymuszone na `0` |
 
-- Interfejs modułu i polecenia symulacji: `hardware/README.md`
-- Parametry, format HEX i pary wejście–wyjście: `docs/dla_karola.md`
-- CSV, metryki i sposób sprawdzania wyniku: `docs/dla_kingi.md`
+`results/lut/relu_lut.hex` służy tylko do porównania z logiką ReLU. Moduł sprzętowy tej tablicy nie ładuje.
 
-## Czego potrzeba
+## Jak uruchomić
 
-- Python 3.12
-- Icarus Verilog (`iverilog` i `vvp` dostępne w terminalu) do symulacji sprzętu
-
-## Model Pythona
-
-W katalogu repozytorium, w PowerShell:
+Potrzebny jest Python 3.12 lub nowszy oraz, do symulacji sprzętu, Icarus Verilog (`iverilog` i `vvp` w `PATH`). Polecenia odpalaj z katalogu głównego repozytorium.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m pytest
+```
+
+`pytest` sprawdza kwantyzację, model int8 i zgodność tablic z tym modelem. Gdy Icarus jest w `PATH`, porównuje też wyjście symulacji z modelem. Bez Icarusa testy sprzętowe są pomijane.
+
+Odświeżenie tablic, wykresów i metryk (nadpisuje `docs/dla_karola.md` i `docs/dla_kingi.md`):
+
+```powershell
 python -m model.lut_generator
 python -m model.analysis
 ```
 
-`pytest` sprawdza kwantyzację, model int8, zgodność LUT z tym modelem i treść notatek. Testów Verilogu nie uruchamia.
-
-`lut_generator` zapisuje HEX i CSV w `results/lut/` oraz odświeża `docs/dla_karola.md` i `docs/dla_kingi.md`.
-
-`analysis` zapisuje wykresy w `results/plots/`, raport `results/reports/metryki.md` i też odświeża te dwie notatki.
-
-## Symulacja sprzętu
-
-Polecenia odpalaj z głównego katalogu repozytorium. Moduły czytają HEX ścieżką względną `results/lut/...`.
-
-Główny test: 768 kodów aktywacji, reset oraz nieużywane `func_sel = 11`.
+Symulacja wariantów. Każda kończy się linią `SUKCES`:
 
 ```powershell
-iverilog -Wall -g2005 -o sim_top.vvp hardware/relu_int8.v hardware/sigmoid_lut.v hardware/tanh_lut.v hardware/activation_unit.v tests/tb_activation_unit.v
-vvp sim_top.vvp
+iverilog -Wall -g2005 -o sim_v0.vvp hardware/relu_int8.v hardware/sigmoid_lut.v hardware/tanh_lut.v hardware/activation_unit.v tests/tb_activation_unit.v
+vvp sim_v0.vvp
+
+iverilog -Wall -g2005 -o sim_v1.vvp hardware/relu_int8.v hardware/activation_unit_v1.v tests/tb_activation_unit_v1.v
+vvp sim_v1.vvp
+
+iverilog -Wall -g2005 -o sim_v2.vvp hardware/relu_int8.v hardware/activation_unit_v2.v tests/tb_activation_unit_v2.v
+vvp sim_v2.vvp
 ```
 
-Na końcu ma być linia:
+Pliki `*.vvp` powstają lokalnie i nie wchodzą do gita. Gotowe raporty Vivado są w `results/reports/`.
 
-```text
-SUKCES: activation_unit przeszedl wszystkie testy bez bledow!
-```
+## Podział pracy
 
-Testy podmodułów:
-
-```powershell
-iverilog -Wall -g2005 -o sim_hex.vvp tests/tb_hex_loader.v
-vvp sim_hex.vvp
-
-iverilog -Wall -g2005 -o sim_relu.vvp hardware/relu_int8.v tests/tb_relu.v
-vvp sim_relu.vvp
-
-iverilog -Wall -g2005 -o sim_sigmoid.vvp hardware/sigmoid_lut.v tests/tb_sigmoid.v
-vvp sim_sigmoid.vvp
-
-iverilog -Wall -g2005 -o sim_tanh.vvp hardware/tanh_lut.v tests/tb_tanh.v
-vvp sim_tanh.vvp
-```
-
-Każdy z nich kończy się komunikatem `SUKCES`. Pliki `*.vvp` powstają w katalogu, z którego uruchomiono symulację, i nie wchodzą do gita.
-
-## Uwagi
-
-- W `.gitignore` są `.venv`, `__pycache__`, cache testów oraz produkty symulacji `*.vvp` i `*.vcd`.
-- HEX, CSV, wykresy, raport metryk i `docs/dla_*.md` zostają w repozytorium. Notatek nie poprawia się ręcznie: kolejne uruchomienie generatora je nadpisuje.
-- `results/lut/relu_lut.hex` służy tylko do porównania z logiką ReLU. Moduł sprzętowy tej tablicy nie ładuje.
-- CSV, wykresy i `results/reports/metryki.md` nie są wejściem FPGA.
+- **Sylwester Ślusarczyk** — model, kwantyzacja, tablice LUT i metryki błędu.
+- **Karol Szlachta** — blok w Verilogu (warianty 0–2) i symulacja.
+- **Kinga Olszewska** — weryfikacja względem modelu, synteza w Vivado i raport porównawczy.
